@@ -9,6 +9,7 @@ import 'almacen.dart';
 import 'importar.dart';
 import 'modelos.dart';
 import 'pin.dart';
+import 'registro.dart';
 import 'vista_camara.dart';
 
 /// Cuadrícula por páginas. Solo se reproducen las cámaras de la página visible.
@@ -82,6 +83,7 @@ class _PantallaCuadriculaState extends State<PantallaCuadricula> {
   void _irA(int p) {
     final total = _totalPaginas;
     setState(() => _pagina = ((p % total) + total) % total);
+    Registro.anotar('cuadricula', 'página ${_pagina + 1} de $total');
     if (!_barra.hasFocus) _enfocarPrimera();
   }
 
@@ -99,9 +101,11 @@ class _PantallaCuadriculaState extends State<PantallaCuadricula> {
   /// Abre otra pantalla y apaga los videos de la cuadrícula mientras tanto.
   Future<void> _abrir(Widget pantalla) async {
     setState(() => _pausada = true);
+    Registro.anotar('cuadricula', 'abre ${pantalla.runtimeType}');
     await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => pantalla));
     if (!mounted) return;
+    Registro.anotar('cuadricula', 'vuelve a la cuadrícula');
     setState(() => _pausada = false);
     _enfocarPrimera();
   }
@@ -255,7 +259,7 @@ class _PantallaCuadriculaState extends State<PantallaCuadricula> {
     const espacio = 2.0;
     // Las cámaras de la página se abren de a una, repartidas en unos 3 s:
     // pedir todos los decodificadores de golpe cuelga a algunas TV.
-    final paso = min(350, 3000 ~/ porPagina);
+    final paso = min(250, 2400 ~/ porPagina);
 
     return Scaffold(
       backgroundColor: Colors.black,

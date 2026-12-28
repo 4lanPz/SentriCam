@@ -194,11 +194,11 @@ Future<String> _obtener(Dvr dvr, String ruta) async {
         'Revisa la IP y que estén en la misma red.');
   } on SocketException {
     throw ErrorDvr('No se pudo conectar a ${dvr.host}:${dvr.puertoHttp}. '
-        'Revisa la IP, la red y el puerto HTTP del DVR (normalmente 80).');
+        'Revisa la IP, la red y el "Puerto web" (el HTTP del DVR, normalmente 80).');
   } on IOException {
     throw ErrorDvr(
         '${dvr.host}:${dvr.puertoHttp} respondió de forma inesperada. '
-        'Revisa que "puertoHttp" sea el puerto web del DVR.');
+        'Revisa que "Puerto web" sea el puerto HTTP del DVR.');
   } finally {
     cliente.close(force: true);
   }

@@ -51,7 +51,7 @@ Everything works **inside your local network**: the app uses no external servers
 
 - **Android 7.0 or later** (Android TV, TV box, tablet or phone).
 - A **Hikvision** (or compatible) DVR or NVR with **RTSP** enabled, on the same local network as the TV.
-- For automatic camera names, the DVR's web service must be enabled (port 80, ISAPI). If it isn't, you can still type the channel numbers by hand.
+- For automatic camera names, the DVR's web service must be enabled (ISAPI; port 80, or the one you type in **Puerto web**). If it isn't, you can still type the channel numbers by hand.
 - Other brands: as an extra, any device with RTSP can be added as *Generic* by typing its video path and channels.
 
 > Some very old DVRs have no RTSP (they can only be viewed with iVMS/SDK); those are not supported.
@@ -84,7 +84,8 @@ Everything works **inside your local network**: the app uses no external servers
 3. Under **DVRs**, fill in one row per recorder:
    - **Nombre** (Name): whatever you want to call it (for example "Warehouse").
    - **IP** of the DVR.
-   - **Puerto** (Port): the RTSP video port, usually `554`.
+   - **Puerto video** (Video port): the RTSP port, usually `554`.
+   - **Puerto web** (Web port): the DVR's HTTP port, usually `80`.
    - **Usuario** and **Contraseña** (username and password) of the DVR.
    - **Canales** (Channels): leave empty for all of them (analog and IP cameras), or for example `1-8, 12`. Names are taken from the DVR.
    - **Marca** (Brand): *Hikvision* for everything above. *Genérico (RTSP)* (Generic) is an extra for other brands: you type the RTSP video path (with `{canal}` instead of the channel number, for example `/cam/realmonitor?channel={canal}&subtype=0`) and the channels by hand; names and the channel list are not read from the device.
@@ -132,7 +133,12 @@ python tool/probar_dvr.py 192.168.1.64 -u username
 python tool/probar_dvr.py 192.168.1.64 -u username --canal 3
 python tool/probar_dvr.py 192.168.1.64 --escanear    # look for RTSP on every port
 python tool/probar_dvr.py 192.168.1.64 -u username --todos   # check both qualities of every channel
+python tool/probar_dvr.py 192.168.1.64 -u username --http 8080   # if the web service isn't on port 80
+python tool/probar_dvr.py 192.168.1.64 -u username --simultaneas 9   # several cameras at once
+python tool/probar_dvr.py 192.168.1.64 -u username --repetir 20   # failures that come and go
 ```
+
+To look into a failure on the TV, the **Descargar registro (.txt)** (Download log) button on the setup page downloads what the app has been noting down. It never includes usernames or passwords, but it does include IPs and camera names.
 
 ## Building from source
 

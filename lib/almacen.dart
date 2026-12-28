@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'modelos.dart';
+import 'registro.dart';
 
 /// Guarda la configuración cifrada con el Keystore de Android.
 class Almacen {
@@ -22,8 +23,12 @@ class Almacen {
     }
   }
 
-  static Future<void> guardar(ConfigApp config) =>
-      _storage.write(key: _llave, value: jsonEncode(config.toJson()));
+  static Future<void> guardar(ConfigApp config) {
+    // La vigilancia de red debe seguir a la configuración (guardar, eliminar).
+    Registro.registrarDestinos(
+        [for (final d in config.dvrs) (host: d.host, puerto: d.puerto)]);
+    return _storage.write(key: _llave, value: jsonEncode(config.toJson()));
+  }
 
   static Future<void> borrar() => _storage.delete(key: _llave);
 

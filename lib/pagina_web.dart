@@ -82,7 +82,7 @@ summary .nombre{flex:1}summary button{padding:2px 8px;font-size:13px}
   <section class="tarjeta">
     <h2>DVRs</h2>
     <p class="ayuda">Llena los datos, pulsa <b>Probar</b> y luego <b>Guardar</b>.
-      Puerto: el de video RTSP (normalmente 554). Canales: vacío = todos, o por ejemplo <i>1-8, 12</i>.</p>
+      Puerto video: el RTSP (normalmente 554). Puerto web: el HTTP del DVR (normalmente 80). Canales: vacío = todos, o por ejemplo <i>1-8, 12</i>.</p>
     <div id="dvrs"></div>
     <p><button id="anadirDvr">+ Añadir DVR</button></p>
   </section>
@@ -115,6 +115,14 @@ summary .nombre{flex:1}summary button{padding:2px 8px;font-size:13px}
   <section class="tarjeta">
     <button id="guardarTodo" class="primario grande">Guardar configuración en la TV</button>
     <div id="msgGuardar" class="msg"></div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Diagnóstico</h2>
+    <p class="ayuda">Descarga lo que la TV fue anotando (conexiones, errores de cada cámara, memoria),
+      para revisar una falla. No incluye usuarios ni contraseñas, pero sí IPs y nombres de cámaras.</p>
+    <button id="descargarRegistro">⬇ Descargar registro (.txt)</button>
+    <div id="msgRegistro" class="msg"></div>
   </section>
 </main>
 
@@ -268,7 +276,9 @@ function validarDvr(d) {
   if (dvrs.some(o => o !== d && o.nombre.trim().toLowerCase() === nombre.toLowerCase())) return `Ya hay un DVR llamado "${nombre}".`;
   if (!ipPrivada(d.host)) return "La IP debe ser de red local (10.x, 172.16-31.x o 192.168.x).";
   const p = Number(d.puerto);
-  if (!Number.isInteger(p) || p < 1 || p > 65535) return "Puerto inválido.";
+  if (!Number.isInteger(p) || p < 1 || p > 65535) return "Puerto de video inválido.";
+  const w = Number(d.puertoHttp);
+  if (d.marca !== "generico" && (!Number.isInteger(w) || w < 1 || w > 65535)) return "Puerto web inválido.";
   if (!d.usuario.trim()) return "Escribe el usuario.";
   if (!d.clave) {
     const mismaCuenta = d.claveGuardada && d.host.trim() === d.hostOriginal && d.usuario.trim() === d.usuarioOriginal;
@@ -290,7 +300,8 @@ function rutaValida(r) {
 }
 
 function datosDvr(d) {
-  return {nombre: d.nombre.trim(), marca: d.marca, host: d.host.trim(), puerto: Number(d.puerto), puertoHttp: d.puertoHttp,
+  return {nombre: d.nombre.trim(), marca: d.marca, host: d.host.trim(), puerto: Number(d.puerto),
+    puertoHttp: d.marca === "generico" ? 80 : Number(d.puertoHttp),
     usuario: d.usuario.trim(), clave: d.clave, canales: d.canales.trim(),
     rutaPrincipal: d.rutaPrincipal.trim(), rutaLiviana: d.rutaLiviana.trim()};
 }
@@ -321,7 +332,8 @@ function guardarDvr(d) {
 }
 
 function editarDvr(d) {
-  d.respaldo = {nombre: d.nombre, marca: d.marca, host: d.host, puerto: d.puerto, usuario: d.usuario, clave: d.clave,
+  d.respaldo = {nombre: d.nombre, marca: d.marca, host: d.host, puerto: d.puerto, puertoHttp: d.puertoHttp,
+    usuario: d.usuario, clave: d.clave,
     canales: d.canales, rutaPrincipal: d.rutaPrincipal, rutaLiviana: d.rutaLiviana};
   d.editando = true;
   pintarDvrs();
@@ -415,7 +427,8 @@ function pintarDvrs() {
           el("label", {clase: "c-marca"}, "Marca", marca),
           campo(d, "nombre", "Nombre", "c-nombre", {placeholder: "Ej.: Planta 1"}),
           campo(d, "host", "IP", "c-ip", {placeholder: "192.168.1.64", inputMode: "decimal", maxLength: 15}),
-          campo(d, "puerto", "Puerto", "c-puerto", {inputMode: "numeric", maxLength: 5}),
+          campo(d, "puerto", "Puerto video", "c-puerto", {inputMode: "numeric", maxLength: 5}),
+          generico ? null : campo(d, "puertoHttp", "Puerto web", "c-puerto", {inputMode: "numeric", maxLength: 5}),
           campo(d, "usuario", "Usuario", "c-usuario", {autocomplete: "off"}),
           campo(d, "clave", "Contraseña", "c-clave", {type: "password", autocomplete: "new-password",
             placeholder: d.claveGuardada ? "(sin cambios)" : ""}),
@@ -436,7 +449,9 @@ function pintarDvrs() {
         avisos);
     } else {
       const datos = (d.marca === "generico" ? "Genérico · " : "") +
-        `${d.host}:${d.puerto} · ${d.usuario} · canales: ${d.canales || "todos"}`;
+        `${d.host}:${d.puerto}` +
+        (d.marca !== "generico" && Number(d.puertoHttp) !== 80 ? ` · web ${d.puertoHttp}` : "") +
+        ` · ${d.usuario} · canales: ${d.canales || "todos"}`;
       caja = el("div", {clase: "dvr"},
         el("div", {clase: "pie"},
           el("span", {clase: "resumen"}, el("b", {texto: d.nombre}), estado, el("span", {clase: "datos", texto: datos})),
@@ -566,7 +581,41 @@ async function guardarTodo() {
   }
 }
 
+async function descargarRegistro() {
+  const b = $("descargarRegistro");
+  b.disabled = true;
+  try {
+    let r;
+    try {
+      r = await fetch("/registro", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({codigo: $("codigo").value.trim()})});
+    } catch (e) {
+      throw new Error("No se pudo conectar con la TV. ¿Sigue abierta su pantalla de configuración?");
+    }
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      throw new Error(d.error || "Error");
+    }
+    const texto = await r.text();
+    const f = new Date();
+    const dos = n => String(n).padStart(2, "0");
+    const nombre = "sentricam_registro_" + location.hostname + "_" + f.getFullYear() + dos(f.getMonth() + 1) +
+      dos(f.getDate()) + "-" + dos(f.getHours()) + dos(f.getMinutes()) + ".txt";
+    const a = el("a", {href: URL.createObjectURL(new Blob([texto], {type: "text/plain"})), download: nombre});
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    aviso("msgRegistro", "Descargado: " + nombre + " (" + Math.round(texto.length / 1024) + " KB)", true, 8);
+  } catch (e) {
+    aviso("msgRegistro", e.message, false);
+  } finally {
+    b.disabled = false;
+  }
+}
+
 $("conectar").addEventListener("click", conectar);
+$("descargarRegistro").addEventListener("click", descargarRegistro);
 $("codigo").addEventListener("keydown", e => { if (e.key === "Enter") conectar(); });
 $("anadirDvr").addEventListener("click", () => { nuevoDvr(); sinGuardar = true; pintarDvrs(); });
 $("anadirGrupo").addEventListener("click", nuevoGrupo);

@@ -4,6 +4,28 @@ Todas las versiones de SentriCam. Los APK de cada versión están en [Releases](
 
 [English below](#changelog-english)
 
+## [1.3.0] - 2026-12-28
+
+### Corregido
+- Reconexión tras un corte de luz o de red: si el DVR se apagaba de golpe, la cámara quedaba con la imagen congelada y no volvía a conectarse sola. Ahora la app lo detecta en unos 10 a 20 segundos y reconecta.
+- Un video que llega con fallas (red lenta o con pérdidas) ya no reinicia la conexión de inmediato: se espera a la siguiente imagen sana.
+
+### Mejorado
+- Las cámaras aparecen un poco más rápido al cambiar de página.
+- Los reproductores se reutilizan al cambiar de página, en lugar de crearse de nuevo cada vez.
+- Los reintentos se van espaciando (4, 8, 15 y 30 segundos) para no insistir de más cuando una cámara no responde.
+- Mensajes de error más claros: avisan cuando la TV no llega al DVR o cuando el video llega dañado, ya no culpan a la contraseña o al puerto cuando el motivo es otro y muestran la respuesta del DVR.
+
+### Agregado
+- Campo **Puerto web** en la página de configuración, para DVR cuya web no está en el puerto 80. Antes solo se podía cambiar importando el JSON.
+- **Diagnóstico** en la página de configuración: botón para descargar el registro de la TV (conexiones, errores de cada cámara, estado del equipo) como `.txt`. No incluye usuarios ni contraseñas, pero sí IPs y nombres de cámaras.
+- `tool/probar_dvr.py`:
+  - muestra el modelo del DVR, hace cuánto está encendido y cuántos videos tiene abiertos;
+  - `--simultaneas N`: abre N cámaras a la vez, como una página de la TV, y dice si el DVR las sostiene;
+  - `--repetir N`: pide el mismo canal varias veces, para fallas que van y vienen;
+  - `--grabaciones`: revisa si el DVR permite reproducir sus grabaciones;
+  - `--registro`: guarda el resultado en un archivo `.log`, sin la contraseña.
+
 ## [1.1.0] - 2026-09-30
 
 ### Corregido
@@ -48,6 +70,28 @@ Primera versión pública.
 ---
 
 ## Changelog (English)
+
+## [1.3.0] - 2026-12-28
+
+### Fixed
+- Reconnection after a power or network cut: if the DVR went down abruptly, the camera stayed on a frozen image and never reconnected by itself. The app now detects it within about 10 to 20 seconds and reconnects.
+- Video that arrives with errors (slow or lossy network) no longer restarts the connection right away: the app waits for the next good picture.
+
+### Improved
+- Cameras show up a bit faster when changing pages.
+- Players are reused when changing pages instead of being created again each time.
+- Retries are spaced out (4, 8, 15 and 30 seconds) so an unresponsive camera isn't hammered.
+- Clearer error messages: they tell you when the TV can't reach the DVR or the video arrives damaged, no longer blame the password or the port when the cause is something else, and show the DVR's reply.
+
+### Added
+- **Puerto web** (web port) field on the setup page, for DVRs whose web service isn't on port 80. Before, it could only be changed by importing the JSON.
+- **Diagnóstico** (Diagnostics) on the setup page: a button to download the TV's log (connections, per-camera errors, device status) as a `.txt` file. It never includes usernames or passwords, but it does include IPs and camera names.
+- `tool/probar_dvr.py`:
+  - shows the DVR model, how long it has been running and how many video streams it has open;
+  - `--simultaneas N`: opens N cameras at once, like one page on the TV, and reports whether the DVR can hold them;
+  - `--repetir N`: requests the same channel several times, for failures that come and go;
+  - `--grabaciones`: checks whether the DVR allows playing back its recordings;
+  - `--registro`: saves the output to a `.log` file, without the password.
 
 ## [1.1.0] - 2026-09-30
 

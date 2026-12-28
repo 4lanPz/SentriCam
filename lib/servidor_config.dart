@@ -6,6 +6,7 @@ import 'dart:math';
 import 'hikvision.dart';
 import 'modelos.dart';
 import 'pagina_web.dart';
+import 'registro.dart';
 
 /// Servidor HTTP temporal para configurar la app desde otro equipo de la red.
 /// Solo corre mientras la pantalla de configuración está abierta.
@@ -115,7 +116,10 @@ class ServidorConfig {
 
       final ruta = req.uri.path;
       if (req.method == 'POST' &&
-          (ruta == '/actual' || ruta == '/guardar' || ruta == '/probar')) {
+          (ruta == '/actual' ||
+              ruta == '/guardar' ||
+              ruta == '/probar' ||
+              ruta == '/registro')) {
         final datos =
             jsonDecode(await _leerCuerpo(req)) as Map<String, dynamic>;
         if (!_codigoValido(datos['codigo'])) {
@@ -128,6 +132,21 @@ class ServidorConfig {
           await _json(res, 200, {
             'config': actual?.toJson(incluirClaves: false) ?? _porDefecto,
           });
+          return;
+        }
+
+        if (ruta == '/registro') {
+          // Registro de diagnóstico; ya viene sin usuarios ni claves.
+          Registro.anotar('config', 'se descargó el registro desde $remoto');
+          Registro.anotarEstado();
+          final texto = await Registro.texto();
+          try {
+            res.statusCode = 200;
+            res.headers.contentType = ContentType.text;
+            res.headers.set('Cache-Control', 'no-store');
+            res.write(texto);
+            await res.close();
+          } catch (_) {}
           return;
         }
 
@@ -162,6 +181,7 @@ class ServidorConfig {
           ..validar()
           ..validarGrupos();
         await alGuardar(nueva);
+        Registro.anotar('config', 'configuración guardada desde $remoto');
         await _json(res, 200, {'ok': true});
         return;
       }
